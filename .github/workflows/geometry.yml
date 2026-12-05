@@ -1,0 +1,91 @@
+name: Geometry Lab
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.22.3'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Axial-Compute/runout
+          ref: bc1fa5e0d919429add1164e8ed535d0f01096407
+          path: runout
+          persist-credentials: false
+      - run: |
+          python scripts/prepare.py
+          node --test tests/core.mjs
+          node scripts/fixtures.mjs
+          node scripts/pairs.mjs > evidence/pairs.json
+          git diff --exit-code -- evidence/
+          python -m pip install --only-binary=:all: numpy==2.3.5 scipy==1.17.0
+          PYTHONPATH=runout/src python scripts/compare.py evidence/pairs.json > runout.json
+          diff -u web/runout.json runout.json
+  field:
+    runs-on: ubuntu-24.04
+    container: debian:bookworm-slim
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: apt-get update -qq && apt-get install --no-install-recommends -y ca-certificates curl python3-scipy python3-meep python3-matplotlib
+      - run: |
+          curl -fsSL https://raw.githubusercontent.com/jorgescu/paper-lab/d02d9fdbce3651d5eba42ee47f9d8012d9f88fb0/field-lab/meep_square.py -o square.py
+          /usr/bin/python3 scripts/field.py evidence/domain.json square.py
+          sha256sum coupled.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: normalized-cavity
+          path: coupled.json
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.22.3'
+      - run: |
+          python scripts/prepare.py
+          python scripts/stage.py build
+          test ! -d build/local
+          python -m pip install --only-binary=:all: playwright==1.62.0
+          CHROME=$(which google-chrome) python tests/browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser
+          path: out/
+  upstream:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: wrong-nebula/forma
+          ref: 5cecae80d791c63d0e9524996b51a3183d6f472c
+          persist-credentials: false
+      - run: |
+          node tests/npm_smoke.mjs
+          cargo metadata --locked --format-version 1 | jq '[.packages[] | {name,version,license}]' > licenses.json
+          cat licenses.json
+          rustc -V
+          cargo test --locked -p forma-core --test clearance_fit --test units_export
+      - uses: actions/upload-artifact@v4
+        with:
+          name: license-metadata
+          path: licenses.json

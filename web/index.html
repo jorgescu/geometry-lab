@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Geometry Lab · Inspectable Systems</title>
+    <meta
+      name="description"
+      content="Inspect the operation that breaks a fit. Replay a controller fault, a rejected agent proposal and a disagreement at contact."
+    />
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <header>
+      <a href="https://jorgescu.github.io/" id="home"
+        ><svg viewBox="0 0 32 32" width="31" aria-hidden="true">
+          <path
+            d="M3 9 16 2 29 9 16 16Z M3 16 16 23 29 16 M3 23 16 30 29 23"
+            fill="none"
+            stroke="#ef719e"
+            stroke-width="1.6"
+          /></svg
+        >Inspectable Systems</a
+      >
+      <nav>
+        <a href="#notes">Methods</a
+        ><a href="https://github.com/jorgescu/geometry-lab">Source</a>
+      </nav>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <small>Spatial computation &nbsp; / &nbsp; 01</small>
+          <h1>Geometry Lab<span>.</span></h1>
+        </div>
+        <label class="pick" title="Changing experiments resets local history"
+          >Experiment
+          <select id="experiment"></select
+        ></label>
+      </div>
+      <p class="prompt" id="prompt">Loading the pinned kernel…</p>
+      <div id="status" role="status"></div>
+      <label hidden id="recovery"
+        >Load the
+        <a
+          href="https://github.com/wrong-nebula/forma/tree/5cecae80d791c63d0e9524996b51a3183d6f472c/wasm"
+          >pinned forma.wasm</a
+        >
+        manually <input type="file" id="wasm"
+      /></label>
+      <div class="layout">
+        <section class="stage" aria-label="Spatial inspector">
+          <div class="toolbar">
+            <div id="tabs"></div>
+            <strong id="live">KERNEL / WAIT</strong>
+          </div>
+          <div class="drawing">
+            <canvas
+              id="view"
+              aria-label="Geometry viewport. Use the component selector and view buttons for keyboard access."
+            ></canvas>
+            <div id="mark"></div>
+            <div id="plane"></div>
+          </div>
+          <div class="toolbar sub">
+            <div id="poses"></div>
+            <div>
+              <button id="explode" aria-pressed="false">Explode</button
+              ><button id="xray" aria-pressed="false">X-ray</button>
+            </div>
+          </div>
+          <div class="strip">
+            <select id="track" aria-label="Timeline"></select
+            ><button id="back" aria-label="Previous">‹</button
+            ><button id="play">Play</button
+            ><button id="next" aria-label="Next">›</button
+            ><input
+              type="range"
+              id="time"
+              aria-label="Timeline position"
+              min="0"
+              value="0"
+            /><output id="count"></output>
+          </div>
+          <div class="trace" id="trace"></div>
+        </section>
+        <aside>
+          <div class="line">
+            <small id="rule">Fit check</small><output id="verdict"></output>
+          </div>
+          <div id="measure"></div>
+          <div id="explain"></div>
+          <div id="context"></div>
+          <div id="quick" class="actions"></div>
+          <form id="params">
+            <div id="fields"></div>
+            <div class="actions">
+              <button type="submit" class="primary" id="run">
+                Run &amp; branch →</button
+              ><button id="reset" type="button">Baseline</button>
+            </div>
+          </form>
+        </aside>
+      </div>
+      <div id="detailbar" class="line">
+        <label
+          >Inspect
+          <select id="piece"></select
+        ></label>
+        <div class="actions">
+          <button id="hide">Hide</button><button id="show">Show all</button
+          ><button id="slice">Slice center</button
+          ><button id="blueprint">Blueprint SVG ↓</button
+          ><button id="obj">Part OBJ ↓</button>
+        </div>
+      </div>
+      <section class="deep">
+        <div class="level" id="levels"></div>
+        <div class="line refs">
+          <label
+            >Snapshot
+            <select id="states"></select></label
+          ><label
+            >Compare to
+            <select id="compare"></select
+          ></label>
+          <button id="verify">Replay &amp; verify</button
+          ><button id="share">Share inputs</button
+          ><button id="evidence">Evidence JSON ↓</button>
+        </div>
+        <div id="report" role="status"></div>
+        <div id="inspector"></div>
+      </section>
+      <section id="notes">
+        <small>Field notes &nbsp; / &nbsp; Reproducibility</small>
+        <h2>Follow a claim back to the shape.</h2>
+        <p>
+          A picture can hide an interference. Inspect the input, its measured
+          gap and the kernel’s reply side by side. Changing experiments resets
+          the session. Export evidence to keep it. Editing an earlier snapshot
+          creates a new child. Replay regenerates the ancestry and compares its
+          hashes.
+        </p>
+        <ol class="diagram">
+          <li>01 &nbsp; Bounded parameters</li>
+          <li>02 &nbsp; Forma-Pipe → OBJ</li>
+          <li>03 &nbsp; Mesh + analytic checks</li>
+          <li>04 &nbsp; Trace → view / evidence</li>
+        </ol>
+        <div class="reading">
+          <div>
+            <h3>Four ways to test the claim</h3>
+            <p>
+              <a href="?case=mount">A · The shape that fails</a> &nbsp; Narrow
+              the frame and compare both rail gaps.
+            </p>
+            <p>
+              <a href="?case=drum">B · Geometry meets runtime</a> &nbsp; Open
+              the door during heating. Step back one tick.
+            </p>
+            <p>
+              <a href="?case=agent">C · The agent was wrong</a> &nbsp; Inspect
+              the rejected offset and the accepted revision.
+            </p>
+            <p>
+              <a href="?case=boundary">D · The numerical boundary</a> &nbsp;
+              Compare Forma with recorded Runout distances.
+            </p>
+          </div>
+          <div>
+            <h3>What is being verified?</h3>
+            <p>
+              Only the named pairs and indexed mesh checks. Lint is advisory.
+              Explode, X-ray, the door angle and the datapath are visual aids.
+              Compare shows earlier wireframes and part metrics. It does not
+              compute a material subtraction.
+            </p>
+            <p>
+              Exact curves, general self-intersections, certification and
+              physical hardware control are outside scope. SVG dimensions refer
+              to the selected faceted part in its original pose.
+            </p>
+          </div>
+          <div>
+            <h3>Reproduce locally</h3>
+            <pre>
+cd geometry-lab
+python scripts/prepare.py
+node --test tests/core.mjs
+python -m http.server 8000 -d web</pre>
+            <p>
+              Open localhost on port 8000. Node 24 and Python 3 are required.
+              The public worker downloads and verifies the upstream module.
+            </p>
+            <a
+              href="https://github.com/jorgescu/geometry-lab/actions/workflows/geometry.yml"
+              >CI evidence ↗</a
+            >
+            ·
+            <a
+              href="https://github.com/wrong-nebula/forma/tree/5cecae80d791c63d0e9524996b51a3183d6f472c"
+              >Forma source ↗</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Jorge · Geometry Lab &nbsp; / &nbsp;
+      <a
+        href="https://github.com/jorgescu/geometry-lab/blob/main/docs/licensing.md"
+        >GPLv3+ · Scope, source &amp; no warranty</a
+      >
+    </footer>
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>
