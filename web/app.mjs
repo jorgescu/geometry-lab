@@ -83,6 +83,7 @@ let runtime,
   timer,
   pick,
   cutId = 0;
+let externalPair;
 let exports = [],
   rejections = [];
 const calls = new Map();
@@ -165,13 +166,14 @@ async function loadCase(kind, shared = {}) {
   try {
     const p = validate(shared.p ?? defaults(kind));
     if (p.kind !== kind) throw Error("Case mismatch");
-    const [s, extra] = await Promise.all([
+    const [s, extra, pairs] = await Promise.all([
       rpc(kind === "agent" ? { op: "agent" } : { p: defaults(kind) }),
       kind === "drum"
         ? scenario(shared.scenario ?? "NORMAL")
         : ["boundary", "reed", "field"].includes(kind)
           ? payload(kind === "boundary" ? "runout" : kind)
           : null,
+      ["drum", "mount"].includes(kind) ? payload("runout") : null,
     ]);
     if (g !== generation) return;
     const additional =
@@ -182,6 +184,7 @@ async function loadCase(kind, shared = {}) {
     runtime =
       kind === "drum" ? extra : kind === "reed" ? reedCheck(extra) : null;
     record = extra;
+    externalPair = kind === "boundary" ? extra : pairs;
     trial = kind === "agent" ? s : null;
     nodes = trial
       ? s.candidates.map(({ trial }, i) =>
@@ -307,7 +310,9 @@ function controls() {
       : k === "drum" || k === "boundary"
         ? ["w", "x", "t", "eps"]
         : ["w", "x", "t", "r", ...(board ? ["turn"] : []), "eps"];
+  if (!trial && cols.includes("r")) cols.push("hole");
   const labels = {
+    hole: "Base hole Ø",
     w:
       k === "reed"
         ? "Layout width"
@@ -332,11 +337,11 @@ function controls() {
       input.type = "number";
       input.required = true;
       input.step = "any";
-      [input.min, input.max] = limits[key];
+      [input.min, input.max] = limits[key] ?? [2, 7];
     }
     input.name = key;
     input.id = key;
-    input.value = p[key];
+    input.value = p[key] ?? 4.6;
   }
   $("params").hidden = !!trial;
   clear("quick");
@@ -464,6 +469,19 @@ function refresh() {
   const s = state(),
     p = part();
   $("piece").value = selectId;
+  const mechanical = [
+    "mount",
+    "pcb",
+    "case",
+    "vent",
+    "bracket",
+    "bearing",
+  ].includes(s.p.kind);
+  $("omit").hidden =
+    !mechanical ||
+    (!s.p.omit &&
+      ["Left", "Right", "Base", s.checks[0]?.subject].includes(selectId));
+  say("omit", s.p.omit ? "Restore " + s.p.omit : "Omit & branch");
   say("hide", hidden.has(selectId) ? "Reveal" : "Hide");
   const [i, max] = timeline();
   $("time").max = max;
@@ -532,7 +550,11 @@ function refresh() {
             "trace",
             d.reply +
               (d.ambiguous ? " · Inconclusive contour at vertex" : "") +
-              " · OBJ segments in original pose",
+              " · OBJ segments in original pose" +
+              (nodes[baseline].s.p.z === s.p.z
+                ? ""
+                : " · dashed mint = selected part in reference Z " +
+                  nodes[baseline].s.p.z),
           );
       })
       .catch((e) => {
@@ -548,6 +570,8 @@ function context() {
     root = $("context");
   root.replaceChildren();
   const line = (x) => el(root, "p", x);
+  if (s.p.omit)
+    line(s.p.omit + " omitted · only fit and remaining meshes checked");
   if (build < s.parts.length - 1)
     line("Partial construction shown. Fit refers to the complete snapshot.");
   if (s.p.kind === "drum") {
@@ -794,6 +818,14 @@ function inspect() {
       );
       act(root, "Inspect " + c.side, () => select(c.side));
     }
+    const r = externalPair?.results.find((row) => row.state === s.hash);
+    if (r) detail("Matching Runout CPU record · right pair", r);
+    if (k === "drum")
+      link(
+        root,
+        "Separate MP-29 mechanical assembly ↗",
+        "https://github.com/jorgescu/drum-interlock-lab/tree/main/mechanical",
+      );
     if (k === "boundary") detail("Recorded Runout comparisons", record);
     detail("Assembly lint (advisory)", s.lint);
   } else if (depth === 3) {
@@ -865,6 +897,18 @@ function evidence() {
     engine: state().engine,
     display: display(),
     runtime: runtime ?? null,
+    source: runtime?.scenario
+      ? { worker: "drum-interlock-lab/53e2d66", controller: drumBase }
+      : runtime?.imported
+        ? "imported"
+        : runtime
+          ? "machine-room/b14c399"
+          : null,
+    runout: externalPair?.results.find((r) => r.state === state().hash),
+    meep:
+      state().p.kind === "field" && state().hash === record.geometry.state
+        ? record
+        : undefined,
     runtimeChecks:
       state().p.kind === "drum" ? runtime.frames.map(sample) : null,
     agent: trial?.ledger,
@@ -1022,6 +1066,11 @@ bind("reset", () => {
   visit(0);
 });
 bind("verify", verify);
+bind("omit", () => {
+  tab = "Compare";
+  depth = 2;
+  submit({ omit: state().p.omit ? "" : part().id });
+});
 bind("slice", () => {
   tab = "Section";
   submit({ z: part().stats.bounds[0][2] + part().stats.size[2] / 2 });

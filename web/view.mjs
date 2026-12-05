@@ -45,8 +45,10 @@ export function render(canvas, state, o) {
   );
   const prior =
     compare && ref
-      ? ref.parts.filter((a) =>
-          plates.some((n) => n.id === a.id && a.hash !== n.hash),
+      ? ref.parts.filter(
+          (a) =>
+            !state.parts.some((n) => n.id === a.id) ||
+            plates.some((n) => n.id === a.id && a.hash !== n.hash),
         )
       : [];
   const d = Math.min(2, Math.max(1.5, devicePixelRatio)),
@@ -157,6 +159,13 @@ export function render(canvas, state, o) {
     ctx.stroke();
   }
   if (section) {
+    if (ref && ref.p.z !== state.p.z) {
+      ctx.setLineDash([4 * d, 4 * d]);
+      for (const m of ref.parts.filter((p) => p.id === selected))
+        for (const [p, q] of contours(m, ref.p.z).lines)
+          line(project(p), project(q), old, 3);
+      ctx.setLineDash([]);
+    }
     for (const m of plates)
       for (const [p, q] of contours(m, state.p.z).lines)
         line(project(p), project(q), m.id === selected ? berry : white, 2);

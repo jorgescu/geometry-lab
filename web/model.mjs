@@ -35,7 +35,26 @@ export function defaults(kind = "mount") {
 export function validate(p) {
   if (!p || typeof p.kind !== "string" || !Object.hasOwn(modes, p.kind))
     throw Error("Unsupported template");
-  if (Object.keys(p).length !== 8) throw Error("Unexpected parameter");
+  const optional = {};
+  const hasHole = Object.hasOwn(p, "hole"),
+    hasOmit = Object.hasOwn(p, "omit");
+  if (hasHole || hasOmit) {
+    if (
+      !["mount", "pcb", "case", "vent", "bracket", "bearing"].includes(p.kind)
+    )
+      throw Error("Unsupported options");
+    if (hasHole) {
+      if (!Number.isFinite(p.hole) || p.hole < 2 || p.hole > 7)
+        throw Error("Invalid hole diameter");
+      if (p.hole !== 4.6) optional.hole = p.hole;
+    }
+    if (hasOmit) {
+      if (typeof p.omit !== "string") throw Error("Invalid omission");
+      if (p.omit) optional.omit = p.omit;
+    }
+  }
+  if (Object.keys(p).length !== 8 + Number(hasHole) + Number(hasOmit))
+    throw Error("Unexpected parameter");
   for (const [k, [lo, hi]] of Object.entries(limits))
     if (
       !Object.hasOwn(p, k) ||
@@ -45,7 +64,10 @@ export function validate(p) {
     )
       throw Error("Invalid " + k + " (expected " + lo + " … " + hi + ")");
   if (!Number.isInteger(p.turn)) throw Error("Invalid turn");
-  return Object.fromEntries(Object.keys(defaults()).map((k) => [k, p[k]]));
+  return {
+    ...Object.fromEntries(Object.keys(defaults()).map((k) => [k, p[k]])),
+    ...optional,
+  };
 }
 export const routes = {
   fetch: ["PC", "ROM"],
@@ -149,7 +171,9 @@ export function design(p) {
     span = rotate ? 32 : 48;
     const thick = board ? 2 : 6;
     const holes =
-      " | cut(cyl(2.3,20,segs=16), at=[(-16,-26,0),(16,-26,0),(-16,26,0),(16,26,0)])";
+      " | cut(cyl(" +
+      (p.hole ?? 4.6) / 2 +
+      ",20,segs=16), at=[(-16,-26,0),(16,-26,0),(-16,26,0),(16,26,0)])";
     add("Base", box(w + 2 * t, 62, t) + holes, 0, 0, -t / 2 - thick / 2);
     walls(58, board ? 18 : 13, (board ? 18 : 13) / 2 - thick / 2);
     subject = board ? "PCB" : "Carriage";
@@ -213,6 +237,12 @@ export function design(p) {
         insert("Shaft", cyl(3, 12), 41, "gold");
       }
     }
+  }
+  if (p.omit) {
+    const i = parts.findIndex((a) => a.id === p.omit);
+    if (i < 0 || ["Base", "Left", "Right", subject].includes(p.omit))
+      throw Error("Cannot omit protected or missing part");
+    parts.splice(i, 1);
   }
   return { parts, subject, span, minimum: kind === "boundary" ? 0 : 2 };
 }

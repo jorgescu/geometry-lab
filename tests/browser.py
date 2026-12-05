@@ -45,6 +45,7 @@ with sync_playwright() as p:
     ready("Valid")
     expect(q("measure")).to_have_text("4.00 mm")
     shot("Motor")
+    q("view").screenshot(path=str(out/"viewport.png"))
     times=page.evaluate("""() => {
       const values=[];
       for(let i=0;i<35;i++){
@@ -79,6 +80,12 @@ with sync_playwright() as p:
     ready("Valid")
     expect(q("x")).to_have_value("-1")
     expect(q("trace")).to_contain_text("loops=1")
+    click("omit")
+    ready("Valid")
+    expect(q("omit")).to_have_text("Restore Motor")
+    assert replay(page)["comparison"]["removed"] == ["Motor"]
+    click("omit")
+    ready("Valid")
     case("drum")
     button("Inject OPEN_DOOR")
     expect(q("context")).to_contain_text("DOOR_OPEN · mask 0",timeout=31000)

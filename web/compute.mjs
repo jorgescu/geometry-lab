@@ -167,9 +167,13 @@ export function diff(a, b) {
           },
         ];
   });
-  const changes = Object.keys(a.p)
+  const changes = Object.keys({ ...a.p, ...b.p })
     .filter((k) => b.p[k] !== a.p[k])
-    .map((key) => ({ key, from: a.p[key], to: b.p[key] }));
+    .map((key) => ({
+      key,
+      from: a.p[key] ?? (key === "hole" ? 4.6 : "none"),
+      to: b.p[key] ?? (key === "hole" ? 4.6 : "none"),
+    }));
   const constraints = b.checks.map((c, i) => ({
     side: c.side,
     from: a.checks[i]?.status,

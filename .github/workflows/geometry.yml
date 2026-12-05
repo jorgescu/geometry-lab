@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
       - run: apt-get update -qq && apt-get install --no-install-recommends -y ca-certificates curl python3-scipy python3-meep python3-matplotlib
       - run: |
-          curl -fsSL https://raw.githubusercontent.com/jorgescu/paper-lab/d02d9fdbce3651d5eba42ee47f9d8012d9f88fb0/field-lab/meep_square.py -o square.py
+          curl -fsSL https://raw.githubusercontent.com/jorgescu/field-lab/c3b3e0d6fac96839f90e5df79dca32ad5af2a32a/field-lab/meep_square.py -o square.py
           /usr/bin/python3 scripts/field.py evidence/domain.json square.py
           sha256sum coupled.json
       - uses: actions/upload-artifact@v4
@@ -89,3 +89,25 @@ jobs:
         with:
           name: license-metadata
           path: licenses.json
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release Geometry Lab 1.0.0')
+    needs: [inspect, field, browser, upstream]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Package the checked source and observed outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=tar --prefix=geometry-lab/ HEAD | gzip -n > geometry-lab-1.0.0.tar.gz
+          git ls-files -z | xargs -0 sha256sum > SOURCE-SHA256SUMS
+          gh run download "$GITHUB_RUN_ID" -n normalized-cavity
+          gh run download "$GITHUB_RUN_ID" -n browser -D observations
+          tar -czf browser.tar.gz observations
+          sha256sum geometry-lab-1.0.0.tar.gz SOURCE-SHA256SUMS browser.tar.gz coupled.json > SHA256SUMS
+          gh release create v1.0.0 --target "$GITHUB_SHA" --title "Geometry Lab 1.0.0" --notes "Source release. Run python scripts/prepare.py before first use. Engine binaries are fetched by digest. See README and docs/licensing.md. Includes browser captures, a separate Meep run, and checksums." geometry-lab-1.0.0.tar.gz browser.tar.gz coupled.json SHA256SUMS SOURCE-SHA256SUMS

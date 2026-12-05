@@ -89,7 +89,7 @@ test("counterfactual narrowing and recovery", async () => {
 });
 test("recompute Runout inputs, refuse near-boundary false success", async () => {
   for (const row of file("web/runout.json").results) {
-    const a = await compute(k, { ...defaults("boundary"), w: row.w });
+    const a = await compute(k, { ...defaults(row.kind), w: row.w });
     assert.equal(a.hash, row.state);
     assert.equal(row.decision, a.status);
   }
@@ -123,4 +123,17 @@ test("permissions, invalid values, budget and injected exception", async () => {
   assert.equal(ledger[3].reason, "kernel failed");
   assert.equal(ledger[8].reason, "budget");
   assert.ok(ledger.every((row) => row.after === accepted.hash));
+});
+
+test("larger actual polygonal bores remove the expected volume", async () => {
+  const ref = await compute(k, defaults());
+  const alt = await compute(k, { ...ref.p, hole: 6, omit: "Shaft" });
+  const d = diff(ref, alt);
+  assert.deepEqual(d.removed, ["Shaft"]);
+  near(
+    d.affected[0].volumeDelta,
+    -4 * 4 * 8 * Math.sin(Math.PI / 8) * (9 - 2.3 ** 2),
+    0.0002,
+  );
+  await assert.rejects(compute(k, { ...ref.p, omit: "Right" }));
 });

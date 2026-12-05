@@ -18,13 +18,13 @@ def compare(case):
         )
         parts.append(p)
     result = pair_distance_gpu(*parts, exact=True)
-    gap = case["w"] / 2 - 24
+    gap = case["w"] / 2 - (21 if case["kind"]=="drum" else 24)
     assert abs(result.min_distance_mm - max(0, gap)) < 1e-7
     assert bool(result.is_penetrating) == (gap < 0)
     hit = "INTERSECTING" in case["check"]["reply"]
     if abs(gap) > .0001:
         assert hit == result.is_penetrating
-    return dict(w=case["w"], state=case["hash"], expected_mm=gap,
+    return dict(kind=case["kind"], w=case["w"], state=case["hash"], expected_mm=gap,
                 distance_mm=result.min_distance_mm, penetrating=bool(result.is_penetrating),
                 forma=case["check"]["reply"], decision=case["check"]["status"])
 
