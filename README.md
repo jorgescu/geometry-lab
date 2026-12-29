@@ -8,6 +8,13 @@ A 48 mm carriage sits between two walls. Narrow the frame by 5 mm. It still fits
 
 Eleven bounded templates run the pinned Rust Forma kernel in a browser worker. Drill a different bore, rotate a PCB, omit a component, cut a horizontal section or inspect a rejected proposal. Export one part as OBJ or SVG, or the session as evidence JSON. All geometry and simulation computation stays on the device. Runout and Meep results are recorded measurements, shown against a matching state digest. The Reed-8 example replays an actual instruction trace.
 
+## Analytic box experiment
+
+Run `node --test tests/analytic.test.mjs`, then `python -m http.server 8000 --bind 127.0.0.1 -d web`.
+Open [the analytic workbench](http://127.0.0.1:8000/analytic.html). It runs independently of the Forma binary.
+
+Set the frame width to 56 mm and rotate the carriage by 90 degrees. Both box distances change from 4 mm to 20 mm. The tolerance intervals still describe the unrotated carriage. For angles between quarter turns, a gap between enclosing boxes gives a lower bound on clearance. Overlapping enclosures leave the interference question open.
+
 ## Run locally
 
 With Node 24.22.3, Python 3.12 and a modern browser, from this checkout:
