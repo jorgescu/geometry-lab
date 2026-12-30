@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { inspect } from "../web/analytic.mjs";
+import { guaranteedBounds } from "../web/sensitivity.mjs";
 import { aabbGap } from "../web/clearance.mjs";
 
 test("the 56 mm frame leaves two 4 mm gaps, bounded over the entire box", () => {
@@ -40,6 +41,36 @@ test("the Euclidean gap returns witness points on both boxes", () => {
 });
 
 test("invalid inputs cannot enter the workbench", () => {
-  for (const args of [{ delta: Infinity }, { w: 0 }, { x: 13 }, { dy: NaN }, { angle: 181 }])
+  for (const args of [{ delta: Infinity }, { w: 0 }, { x: 13 }, { dy: NaN }, { angle: 181 }, { delta: -0.1 }, { x: -13 }, { w: 77 }])
     assert.throws(() => inspect(args));
+});
+
+test("the 2 mm threshold includes exact decimal limits on either side", () => {
+  for (const sign of [-1, 1]) {
+    const side = sign === 1 ? "Right" : "Left";
+    const view = x => inspect({ w: 53, x: sign * x, delta: 0.1 });
+    const s = view(0.2);
+    assert.deepEqual(s.guarantee[side], { min: 2, max: 2.6 });
+    assert.equal(s.guarantee[side].min, s.minimum);
+    assert.ok(view(0.3).guarantee[side].min < s.minimum);
+    assert.ok(view(0.1).guarantee[side].min > s.minimum);
+    assert.ok(view(0.20001).guarantee[side].min < s.minimum);
+  }
+});
+
+test("every slider combination agrees with the unrotated worst-case gap", () => {
+  let boundaryCases = 0;
+  // Independent closed form in 0.05 mm units. Each side can lose
+  // delta from the frame and another 2 * delta from displacement.
+  for (let w2 = 80; w2 <= 152; w2++) {
+    for (let x10 = -120; x10 <= 120; x10++) {
+      for (let d10 = 0; d10 <= 20; d10++) {
+        const worst = 5 * (w2 - 96) - 2 * Math.abs(x10) - 6 * d10;
+        const s = guaranteedBounds({ w: w2 / 2, x: x10 / 10 }, 48, d10 / 10);
+        assert.equal(Math.min(s.Left.min, s.Right.min), worst / 20);
+        if (worst === 40) boundaryCases++;
+      }
+    }
+  }
+  assert.equal(boundaryCases, 777);
 });

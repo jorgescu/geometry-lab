@@ -2,7 +2,7 @@
 
 ## Analytic box workbench
 
-Run `node --test tests/analytic.test.mjs` from the repository root. These five tests need no downloaded kernel. They cover the default gaps, transform round trips, bounds at 1,444 combinations of displacement and rotation, closest points and invalid inputs.
+Run `node --test tests/analytic.test.mjs` from the repository root. These seven tests need no downloaded kernel. They cover the default gaps, transform round trips, bounds at 1,444 combinations of displacement and rotation, closest points, invalid inputs and the 2 mm decision for both signs of displacement. The threshold check covers all 369,453 combinations of width, offset and perturbation on the slider grid, including 777 exact boundary cases. A separate check exercises off-grid inputs.
 
 Serve the local web directory with `python -m http.server 8000 --bind 127.0.0.1 --directory web` and open [the analytic workbench](http://127.0.0.1:8000/analytic.html). With rotation at zero, change lateral displacement from 0 to 3 mm. The gaps should change from 4 and 4 mm to 7 and 1 mm. Verify that the 2 mm guarantee fails. Rotate to 45 degrees and check that the distance is labelled as a lower bound. Reset with the keyboard and repeat at 320 px.
 
@@ -24,7 +24,7 @@ python tests/browser.py
 node scripts/replay.mjs out/report.json
 ```
 
-The core entry point runs all 15 tests, including the five analytic checks above. The other ten tests include 30 analytic rigid-transform cases, three CSG volumes, rollback, mesh defects, hole volume, template replay, snapshot differences, agent denials, injected failure and the numerical guard. Cross-engine fixtures are checked independently on CPU. The browser suite downloads actual artifacts and replays four reports. Width checks run at 320, 390, 768, 912 and 1360 px. Set CHROME to use an installed binary. Set PUBLIC_URL for a deployed build. A narrow Chromium viewport does not establish iOS compatibility.
+The core entry point runs all 17 tests, including the seven analytic checks above. The other ten tests include 30 analytic rigid-transform cases, three CSG volumes, rollback, mesh defects, hole volume, template replay, snapshot differences, agent denials, injected failure and the numerical guard. Cross-engine fixtures are checked independently on CPU. The browser suite downloads actual artifacts and replays four reports. Width checks run at 320, 390, 768, 912 and 1360 px. Set CHROME to use an installed binary. Set PUBLIC_URL for a deployed build. A narrow Chromium viewport does not establish iOS compatibility.
 
 See the [workflow](../.github/workflows/geometry.yml) for native Rust clearance and units tests, JS CLI/MCP smoke tests, license metadata and the Debian Meep lane. See [the first cavity run](https://github.com/jorgescu/jorgescu.github.io/actions/runs/47495226751) for the exact recorded field. Its coupled.json digest is 55efa4fe53d0989ea3c7c215925bed72cb2ed21acc5fd38ce9005e641ac5d599. Later runs have different metadata.
 
