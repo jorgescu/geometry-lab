@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Geometry Lab · Analytic workbench</title>
+<style>
+
+:root{color-scheme:dark;--ink:#d2cfcc;--line:#555;--muted:#b9b6b2;--accent:#ef719e}
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,header,footer{max-width:1080px;margin:auto;padding:20px clamp(16px,4vw,48px)}
+header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+a{color:var(--accent)}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.1;margin:.5rem 0}
+h2{font-size:1.2rem}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px}
+.panel{border:1px solid var(--line);padding:16px;min-width:0;background:#171717}
+.controls{display:grid;gap:12px}
+label{display:flex;justify-content:space-between;gap:8px}
+input{width:100%;accent-color:var(--accent)}
+button{font:inherit;background:#262626;color:var(--ink);border:1px solid var(--line);padding:8px 14px;cursor:pointer}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #ef719e;outline-offset:3px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}
+svg{width:100%;height:auto}
+.eyebrow{font: .8rem ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.note{border-left:3px solid var(--accent);padding-left:12px;color:var(--muted)}
+output{font-variant-numeric:tabular-nums}
+p{overflow-wrap:anywhere}
+@media(max-width:720px){.grid{grid-template-columns:1fr}
+}
+ </style>
+</head>
+<body>
+<header><a href="https://inspectable.systems/ecosystem/">Inspectable Systems</a><a href="https://github.com/jorgescu/geometry-lab">Source repository</a>
+</header>
+<main>
+<p class="eyebrow">GEOMETRIC OBSERVABILITY / KERNEL-FREE</p>
+<h1>Geometry Lab — analytic workbench</h1>
+<p class="note">A bounded box specimen using Geometry Lab’s actual analytic functions. No Forma binary, mesh kernel, remote fetch or CAD certification. The tolerance calculation assumes zero rotation. For other orientations the diagram shows the enclosing box in the XY plane.</p>
+<div class="grid">
+<section class="panel controls">
+<h2>Inputs</h2>
+<label for="w">Frame width (mm) <output id="w-value"></output></label>
+<input id="w" type="range" min="40" max="76" step=".5" value="56">
+<label for="x">Lateral displacement (mm) <output id="x-value"></output></label>
+<input id="x" type="range" min="-12" max="12" step=".1" value="0">
+<label for="angle">Z rotation (degrees) <output id="angle-value"></output></label>
+<input id="angle" type="range" min="-180" max="180" step="1" value="0">
+<label for="dy">Y translation (mm) <output id="dy-value"></output></label>
+<input id="dy" type="range" min="-12" max="12" step=".5" value="0">
+<label for="dz">Z translation (mm) <output id="dz-value"></output></label>
+<input id="dz" type="range" min="-12" max="12" step=".5" value="0">
+<label for="delta">Perturbation δ (mm) <output id="delta-value"></output></label>
+<input id="delta" type="range" min="0" max="2" step=".1" value=".5">
+<button id="reset">Reset inputs</button>
+<p id="error" role="alert"></p>
+</section>
+<section class="panel">
+<h2>Transformed enclosure</h2>
+<svg id="specimen" viewBox="-46 -41 92 82" role="img" aria-label="Projected bounding enclosure and frame walls"></svg>
+<p id="tier" role="status"></p>
+<h2>Nominal left / right (unrotated)</h2>
+<p id="nominal"></p>
+<h2>Guaranteed affine intervals (±2δ in w and x)</h2>
+<p id="guarantee"></p>
+<p id="verdict"></p>
+<details open>
+<summary>Transform matrix and inverse roundtrip</summary>
+<pre id="matrix"></pre>
+<p id="point"></p>
+</details>
+<details>
+<summary>Bounding-box distance and witnesses</summary>
+<pre id="witness"></pre>
+</details>
+</section>
+</div>
+</main>
+<footer>
+<p>Source under the <a href="https://github.com/jorgescu/geometry-lab/blob/main/LICENSE">GPL-3.0-or-later license</a>.</p>
+</footer>
+<script type="module" src="analytic.mjs"></script>
+</body>
+</html>
